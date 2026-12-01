@@ -361,6 +361,23 @@ public class RoomService implements RideRoomApi {
     }
     @Override public List<UUID> getActiveParticipantTripIds(UUID id,UUID requester) { requireActiveParticipant(id,requester); return active(id).stream().map(p->p.tripId).toList(); }
     public void hide(UUID id) { RideRoom r=lock(id); r.hidden=true; changed(r,null); }
+    /**
+     * Retention for ended rooms: 24 hours after a room ends its meeting point and note are erased; after 32 days
+     * the room and its participation rows are deleted (chat messages go first, 30 days after the room ends).
+     */
+    @org.springframework.scheduling.annotation.Scheduled(cron="0 15 * * * *",zone="Asia/Seoul")
+    public void retainEndedRooms() {
+        var now=now();
+        Set<RoomStatus> ended=Set.of(RoomStatus.CLOSED,RoomStatus.CANCELLED,RoomStatus.EXPIRED);
+        em.createQuery("update RideRoom r set r.meetingPointId=null, r.meetingPointName=null, r.meetingPointKind=null, r.meetingPointLat=null,"
+                + " r.meetingPointLng=null, r.meetingPointAddress=null, r.termsNote=null"
+                + " where r.status in :ended and r.closedAt<:before and (r.meetingPointName is not null or r.termsNote is not null)")
+                .setParameter("ended",ended).setParameter("before",now.minusHours(24)).executeUpdate();
+        List<UUID> old=endedBefore(now.minusDays(32));
+        if(old.isEmpty()) return;
+        em.createQuery("delete from RoomParticipant where roomId in :ids").setParameter("ids",old).executeUpdate();
+        em.createQuery("delete from RideRoom where id in :ids").setParameter("ids",old).executeUpdate();
+    }
     public List<UUID> endedBefore(OffsetDateTime before) { return em.createQuery("select id from RideRoom where status in :statuses and closedAt<:before",UUID.class).setParameter("statuses",Set.of(RoomStatus.CLOSED,RoomStatus.CANCELLED,RoomStatus.EXPIRED)).setParameter("before",before).getResultList(); }
     public record RoomStats(long created,long confirmed) {}
     public RoomStats statsSince(OffsetDateTime since) {

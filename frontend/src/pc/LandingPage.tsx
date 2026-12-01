@@ -20,7 +20,6 @@ const STEPS = [
 const FAQ: { q: string; a: ReactNode }[] = [
   { q: '택시 호출이나 결제도 앱에서 하나요?', a: '아니요. 택시메이트는 같은 방향의 이웃을 연결하고 약속을 정하는 데까지만 도와요. 택시는 만난 자리에서 평소처럼 잡고, 요금은 함께 탄 사람끼리 직접 나눠요. 앱에 표시되는 요금은 참고용 예상치예요.' },
   { q: '위치 정보와 개인정보는 어떻게 다루나요?', a: '현재 위치는 주변 방을 찾거나 출발지까지 걷는 길을 보여 줄 때처럼 필요할 때 한 번만 확인하고 저장하지 않아요. 다른 사람에게는 정확한 좌표 대신 근처 역·건물 같은 공공장소 이름으로 보여요. 가입은 닉네임만으로 하고, 채팅에서도 전화번호 같은 개인정보는 공유하지 않도록 안내해요.' },
-  { q: '지금 정식 서비스인가요?', a: '아니요. 시흥에서 운영해 보는 테스트 서비스예요. 기능과 화면은 바뀔 수 있고, 테스트 중에는 데모 데이터가 함께 보일 수 있어요.' },
   { q: '요금은 어떻게 나누나요?', a: '방마다 함께 탄 인원으로 똑같이 나누는 방식이에요. 방 목록과 방 소개에서 예상 경로와 1인 예상 요금을 미리 볼 수 있어요.' },
   { q: '모르는 사람과 타는 게 걱정돼요.', a: '참여 전에 방장 닉네임, 만나는 곳, 출발 시간, 방 소개를 확인할 수 있어요. 모두가 약속을 확정해야 출발 준비가 끝나고, 불편한 사람이나 메시지는 바로 신고할 수 있어요.' },
   { q: 'PC에서도 쓸 수 있나요?', a: <>택시메이트는 휴대폰에서 쓰도록 만들었어요. PC에서는 <Link to="/try" className="font-semibold text-ink underline underline-offset-4">사용해보기</Link>에서 휴대폰 화면 그대로 체험해 볼 수 있어요. PC는 위치가 부정확할 수 있어 시흥시청 기준으로 보일 수 있어요.</> },
@@ -53,15 +52,9 @@ function Hero() {
       <RouteBackdrop />
       <div className="relative mx-auto grid max-w-[1200px] items-center gap-12 px-6 pb-20 pt-16 lg:grid-cols-[1.1fr_.9fr] lg:px-10 lg:pb-24 lg:pt-20">
         <div className="pc-fade-up">
-          <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-[14px] font-semibold text-sun">
-            <span className="h-1.5 w-1.5 rounded-full bg-sun" /> 시흥시 테스트 서비스
-          </p>
           <h1 className="mt-6 text-[56px] font-bold leading-[1.12] tracking-[-0.045em] xl:text-[68px]">
             같은 방향이면,<br /><span className="text-sun">함께 타요</span>
           </h1>
-          <p className="mt-6 max-w-[520px] text-[19px] leading-relaxed text-white/70">
-            택시메이트는 시흥시에서 같은 방향으로 가는 이웃을 찾아 택시를 나눠 타도록 연결해 주는 서비스예요.
-          </p>
           <div className="mt-10 flex flex-wrap items-center gap-3">
             <TryButton size="lg" />
             <a href="#how" className="inline-flex h-16 items-center rounded-full px-7 text-[17px] font-semibold text-white/80 ring-1 ring-white/20 transition hover:bg-white/5 hover:text-white">이용 방법 보기</a>
@@ -234,7 +227,7 @@ function Footer() {
         <div>
           <Logo />
           <p className="mt-4 max-w-[520px] text-[14px] leading-relaxed text-mute">
-            시흥 지역 테스트 서비스예요. 택시 호출과 결제는 제공하지 않으며, 표시되는 요금은 참고용 예상치예요.
+            택시 호출과 결제는 제공하지 않으며, 표시되는 요금은 참고용 예상치예요.
           </p>
           <nav className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-mute-dark" aria-label="약관 및 정책">
             <Link to="/legal/terms" className="hover:text-ink">이용약관</Link>

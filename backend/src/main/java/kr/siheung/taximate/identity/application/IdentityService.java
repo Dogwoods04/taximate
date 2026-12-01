@@ -207,4 +207,17 @@ public class IdentityService implements IdentityApi, TokenAuthenticator {
         events.publishEvent(new MemberWithdrawnEvent(id));
         em.createQuery("delete from AuthToken where memberId=:id").setParameter("id",id).executeUpdate();
     }
+    /**
+     * Retention: consent history (policy version, agreed/withdrawn times) is kept while the account exists and
+     * for 6 months after 회원 탈퇴 as the location-information use confirmation record, then deleted.
+     */
+    @org.springframework.scheduling.annotation.Scheduled(cron="0 30 4 * * *",zone="Asia/Seoul")
+    public void purgeConsentHistory() {
+        OffsetDateTime before=OffsetDateTime.now(clock).minusMonths(6);
+        List<UUID> ids=em.createQuery("select m.id from Member m where m.status=:s and m.withdrawnAt<:before",UUID.class)
+                .setParameter("s",MemberStatus.WITHDRAWN).setParameter("before",before).getResultList();
+        if(ids.isEmpty()) return;
+        em.createQuery("delete from LocationConsent where memberId in :ids").setParameter("ids",ids).executeUpdate();
+        em.createQuery("delete from ServiceConsent where memberId in :ids").setParameter("ids",ids).executeUpdate();
+    }
 }

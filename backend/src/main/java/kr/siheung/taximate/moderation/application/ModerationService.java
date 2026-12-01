@@ -47,6 +47,16 @@ public class ModerationService {
         r.resolvedAt=OffsetDateTime.now(clock); r.resolvedBy=me.memberId(); r.resolutionNote=note;
         ModerationAction a=new ModerationAction(); a.id=UUID.randomUUID(); a.reportId=id; a.adminId=me.memberId(); a.action=action; a.note=note; a.createdAt=r.resolvedAt; em.persist(a); return dto(r);
     }
+    /** Retention: a handled (resolved or dismissed) report and its actions are deleted 30 days after handling. Open reports stay. */
+    @org.springframework.scheduling.annotation.Scheduled(cron="0 45 4 * * *",zone="Asia/Seoul")
+    public void purgeHandledReports() {
+        OffsetDateTime before=OffsetDateTime.now(clock).minusDays(30);
+        List<UUID> ids=em.createQuery("select r.id from Report r where r.status<>:open and r.resolvedAt<:before",UUID.class)
+                .setParameter("open",Report.Status.OPEN).setParameter("before",before).getResultList();
+        if(ids.isEmpty()) return;
+        em.createQuery("delete from ModerationAction where reportId in :ids").setParameter("ids",ids).executeUpdate();
+        em.createQuery("delete from Report where id in :ids").setParameter("ids",ids).executeUpdate();
+    }
     /**
      * 회원 탈퇴: report rows are kept (ids, type, reason, status, admin resolution) but nothing personal about the
      * withdrawn member remains: previews of reports about them (their nickname, message text, hosted-room area
