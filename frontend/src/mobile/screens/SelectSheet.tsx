@@ -565,7 +565,8 @@ function CardArea({ phase, result, selectedId, strip, departureText, passengerCo
   phase: Phase; result: MatchCandidatesResponse | null; selectedId: string | null; strip: RefObject<HTMLDivElement>; departureText: string; passengerCount: number;
   onOpen(c: MatchCandidate): void; onRefresh(): void; onRetryRoute(): void; onCreate(): void;
 }) {
-  const body = 'mt-5 flex min-h-[11.875rem] flex-1 shrink-0 flex-col';
+  // Grow into spare space but never below the content's own height (flex-1's 0 basis let the cards overflow onto the row below).
+  const body = 'mt-5 flex min-h-[11.875rem] flex-[1_0_auto] flex-col';
   const carousel = useHorizontalDrag(strip);
   if (phase === 'idle') {
     return (
