@@ -125,16 +125,28 @@ public class RoomService implements RideRoomApi {
             active(id).forEach(p->tripIds.add(p.tripId));
             trips.extendExpiryForRoom(tripIds,r.departureWindowEnd);
         }
+        var previousPoint=r.meetingPoint();
         r.meetingPoint(plan.meetingPoint()); r.terms(plan.terms()); r.termsVersion++;
-        active(id).forEach(p->p.confirmedTermsVersion=null); changed(r,"만남 장소와 탑승 조건이 변경되었습니다. 다시 확인해 주세요"); return detail(id,memberId);
+        // The taxi is boarded at the meeting point: a moved meeting point means a new car route and fare from there.
+        String fare="";
+        LatLng point=plan.meetingPoint()==null?null:plan.meetingPoint().location();
+        if(point!=null && (previousPoint==null || !point.equals(previousPoint.location())) && trips.rerouteFrom(r.sourceTripId,memberId,point))
+            fare=fareText(r);
+        active(id).forEach(p->p.confirmedTermsVersion=null); changed(r,"만남 장소와 탑승 조건이 변경되었습니다."+fare+" 다시 확인해 주세요"); return detail(id,memberId);
+    }
+    /** " 예상 요금은 12,300원이에요." from the host route, or empty when there is no fare. */
+    private String fareText(RideRoom r) {
+        var route=trips.getTrip(r.sourceTripId).route();
+        return route==null || route.taxiFareWon()==null ? "" : String.format(" 예상 요금은 %,d원이에요.",route.taxiFareWon());
     }
     public RoomDetail destination(UUID id,UUID memberId,RoomRequests.Destination request) {
         RideRoom r=lock(id); host(r,memberId); identity.requireActive(memberId); joinable(r);
         if(r.hidden || !r.departureWindowEnd.isAfter(now())) throw error(ErrorCode.ROOM_NOT_JOINABLE);
-        trips.updateDestination(r.sourceTripId,memberId,request.destination());
+        // Route and fare run from the meeting point (where the taxi is boarded) once one is set.
+        trips.updateDestination(r.sourceTripId,memberId,request.destination(),r.meetingPoint()==null?null:r.meetingPoint().location());
         r.termsVersion++; active(id).forEach(p->p.confirmedTermsVersion=null);
         String name=request.destination().name();
-        changed(r,"방장이 목적지를 "+(name==null || name.isBlank()?"새 장소":name)+"(으)로 바꿨어요");
+        changed(r,"방장이 목적지를 "+(name==null || name.isBlank()?"새 장소":name)+"(으)로 바꿨어요."+fareText(r));
         return detail(id,memberId);
     }
     public RoomDetail confirm(UUID id,UUID memberId,int version) {

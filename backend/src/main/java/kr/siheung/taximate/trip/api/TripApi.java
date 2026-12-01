@@ -16,8 +16,19 @@ public interface TripApi {
     /** Inside the locked room transaction: extend active trips through the room window plus their normal wait margin. Never shorten or revive. */
     void extendExpiryForRoom(Collection<UUID> tripIds, OffsetDateTime departureWindowEnd);
 
-    /** Called inside the room transaction; replaces destination and route atomically, or throws ROUTE_UNAVAILABLE. */
-    void updateDestination(UUID tripId, UUID memberId, kr.siheung.taximate.common.place.PlaceRef destination);
+    /**
+     * Called inside the room transaction; replaces destination and route atomically, or throws ROUTE_UNAVAILABLE.
+     * The car route starts at {@code start} (the room's meeting point, where the taxi is boarded) or, when null,
+     * at the trip origin. The trip origin itself is unchanged.
+     */
+    void updateDestination(UUID tripId, UUID memberId, kr.siheung.taximate.common.place.PlaceRef destination, LatLng start);
+
+    /**
+     * Called inside the room transaction when the meeting point moves: recalculates the car route (path, distance,
+     * duration, taxi fare) from {@code start} to the trip destination. A provider failure never throws: it returns
+     * false and keeps the previous route, so the plan change itself still succeeds.
+     */
+    boolean rerouteFrom(UUID tripId, UUID memberId, LatLng start);
 
     /** Called inside the locked room join transaction; preserves the route and changes the owned trip party size. */
     TripIntentView updatePassengerCount(UUID tripId, UUID memberId, int passengerCount);

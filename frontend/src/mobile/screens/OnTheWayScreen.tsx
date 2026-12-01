@@ -156,11 +156,11 @@ function OnTheWay({ id, moderation }: { id: string; moderation: boolean }) {
   }, [room?.myTripId, room?.termsVersion, isMember]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Map: the room's route, fitted above the sheet.
-  const mapKey = room ? JSON.stringify([room.routePreview, room.meetingPoint?.location, room.approxOrigin, room.approxDestination, room.termsVersion, myTrip?.route?.durationSeconds, sheetH]) : '';
+  const mapKey = room ? JSON.stringify([room.routePreview, room.meetingPoint?.location, room.approxOrigin, room.approxDestination, room.termsVersion, room.routeDurationSeconds, sheetH]) : '';
   useEffect(() => {
     if (!room || sheet.dragging || sheet.expanded || chatMode) return;
-    // A member's own trip is unchanged when the host changes the shared destination.
-    const duration = room.myRole === 'HOST' && myTrip?.route ? minutesOf(myTrip.route.durationSeconds) : undefined;
+    // The room's shared route (meeting point → destination), recalculated when either changes; same for every member.
+    const duration = room.routeDurationSeconds != null ? minutesOf(room.routeDurationSeconds) : undefined;
     map.setLayers(roomLayers(room, room.routePreview, [], duration));
     map.fit(roomPoints(room, room.routePreview), otwInsets(map.size, sheetH));
     // eslint-disable-next-line react-hooks/exhaustive-deps

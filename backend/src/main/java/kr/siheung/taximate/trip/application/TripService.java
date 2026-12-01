@@ -104,12 +104,15 @@ public class TripService implements TripApi {
     public TripResponse cancel(UUID id, UUID memberId) {
         TripIntent t=owned(id, memberId, true); cancelActive(t); return response(t);
     }
-    private void calculate(TripIntent t) {
-        var result=provider.findCarRoute(t.origin().location(), t.destination().location());
+    private void calculate(TripIntent t) { calculate(t, null); }
+    /** Car route from {@code start} (null = the trip origin) to the trip destination; becomes the trip's route snapshot. */
+    private void calculate(TripIntent t, LatLng start) {
+        LatLng from=start==null?t.origin().location():start;
+        var result=provider.findCarRoute(from, t.destination().location());
         if (result.path() == null || result.path().size() < 2 || result.distanceMeters() < 0 || result.durationSeconds() < 0)
             throw new MobilityException(MobilityException.Reason.NO_ROUTE);
         RouteSnapshot r=new RouteSnapshot(); r.id=UUID.randomUUID(); r.tripIntentId=t.id;
-        r.provider=result.provider(); r.originLat=t.originLat; r.originLng=t.originLng;
+        r.provider=result.provider(); r.originLat=from.lat(); r.originLng=from.lng();
         r.destinationLat=t.destinationLat; r.destinationLng=t.destinationLng;
         try { r.pathJson=mapper.writeValueAsString(result.path()); }
         catch (JsonProcessingException e) { throw new IllegalStateException("Cannot serialize route", e); }
@@ -120,17 +123,27 @@ public class TripService implements TripApi {
         routes.saveAndFlush(r); t.routeSnapshotId=r.id; t.routeError=null; t.status=TripStatus.SEARCHING; t.updatedAt=now();
     }
     @Override @Transactional
-    public void updateDestination(UUID tripId, UUID memberId, kr.siheung.taximate.common.place.PlaceRef destination) {
+    public void updateDestination(UUID tripId, UUID memberId, kr.siheung.taximate.common.place.PlaceRef destination, LatLng start) {
         TripIntent t=owned(tripId, memberId, true);
         if (!TripStatus.SEARCHABLE.contains(t.status) || !t.expiresAt.isAfter(now()))
             throw new ApiException(ErrorCode.TRIP_NOT_SEARCHABLE, "종료된 이동 요청입니다");
         identity.requireLocationConsent(memberId);
         validatePoint(destination.location());
         t.setPlaces(t.origin(), destination);
-        try { calculate(t); }
+        try { calculate(t, start); }
         catch (MobilityException e) {
             throw new ApiException(ErrorCode.ROUTE_UNAVAILABLE, "경로를 불러올 수 없습니다", Map.of("reason", e.reason().name()));
         }
+    }
+    @Override @Transactional
+    public boolean rerouteFrom(UUID tripId, UUID memberId, LatLng start) {
+        TripIntent t=owned(tripId, memberId, true);
+        if (!TripStatus.SEARCHABLE.contains(t.status) || t.destination()==null || start==null) return false;
+        TripStatus status=t.status;
+        try { calculate(t, start); }
+        catch (RuntimeException e) { return false; } // provider down / no route: keep the previous route
+        t.status=status; // a new route does not change where the trip is in its lifecycle
+        return true;
     }
     @Override @Transactional(readOnly=true)
     public TripIntentView getTrip(UUID tripId) { return view(required(tripId, false)); }
